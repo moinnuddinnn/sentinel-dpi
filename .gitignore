@@ -1,0 +1,38 @@
+.state/
+.demo*/
+.venv/
+**/__pycache__/
+*.pyc
+gateway/target/
+**/node_modules/
+extensions/circom/build/
+extensions/native/*.so
+experiments/
+states/
+*.log
+
+
+# Local executables
+/bin/
+
+# Secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+# Runtime databases
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Editors
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store

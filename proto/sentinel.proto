@@ -1,0 +1,21 @@
+syntax = "proto3";
+package sentinel.v1;
+option go_package = "sentinel.local/node/pb";
+service Risk { rpc Score(Features) returns (Assessment); }
+message Features {
+  double recent_failures = 1;
+  double device_age_hours = 2;
+  double device_neighbors = 3;
+  double institution_neighbors = 4;
+}
+message Assessment { double probability = 1; string digest = 2; bool abstain = 3; }
+service Evidence { rpc Next(Cursor) returns (Batch); }
+message Cursor { uint64 after_epoch = 1; }
+message Batch {
+  uint64 epoch = 1;
+  string root = 2;
+  string previous = 3;
+  uint32 size = 4;
+  string checkpoint = 5;
+  string signature = 6;
+}

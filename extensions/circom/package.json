@@ -1,0 +1,1 @@
+{"name":"sentinel-eligibility-experiment","version":"0.1.0","private":true,"scripts":{"check":"mkdir -p build && circom2 eligibility.circom --wasm --r1cs -l node_modules -o build && node test.cjs"},"devDependencies":{"circom2":"0.2.22","circomlib":"2.0.5","circomlibjs":"0.1.7"}}

@@ -1,0 +1,6 @@
+numpy>=1.26,<3
+grpcio==1.72.1
+grpcio-tools==1.72.1
+protobuf>=6.30,<7
+cryptography>=44,<50
+z3-solver>=4.13,<6

@@ -1,0 +1,105 @@
+{
+  "events_per_seed": 4800,
+  "ordered_split": [
+    2880,
+    960,
+    960
+  ],
+  "runs": [
+    {
+      "seed": 17,
+      "feature_matched_mlp": {
+        "average_precision": 0.6539419790222204,
+        "prevalence": 0.06041666666666667,
+        "brier": 0.031736069508889735,
+        "review_rate": 0.058333333333333334,
+        "recall": 0.6551724137931034,
+        "threshold": 0.28486969081821367
+      },
+      "typed_mean_gnn": {
+        "average_precision": 0.6537431941958668,
+        "prevalence": 0.06041666666666667,
+        "brier": 0.031712882699484,
+        "review_rate": 0.058333333333333334,
+        "recall": 0.6551724137931034,
+        "threshold": 0.290991519403646
+      }
+    },
+    {
+      "seed": 23,
+      "feature_matched_mlp": {
+        "average_precision": 0.6040673198744496,
+        "prevalence": 0.08645833333333333,
+        "brier": 0.05015441828709852,
+        "review_rate": 0.06770833333333333,
+        "recall": 0.5421686746987951,
+        "threshold": 0.30505780768205104
+      },
+      "typed_mean_gnn": {
+        "average_precision": 0.6009520709690838,
+        "prevalence": 0.08645833333333333,
+        "brier": 0.05024492834118114,
+        "review_rate": 0.06666666666666667,
+        "recall": 0.5301204819277109,
+        "threshold": 0.2929070968489141
+      }
+    },
+    {
+      "seed": 31,
+      "feature_matched_mlp": {
+        "average_precision": 0.5594572992782104,
+        "prevalence": 0.078125,
+        "brier": 0.04386198784649805,
+        "review_rate": 0.06354166666666666,
+        "recall": 0.5466666666666666,
+        "threshold": 0.44000937297323034
+      },
+      "typed_mean_gnn": {
+        "average_precision": 0.5565095225559727,
+        "prevalence": 0.078125,
+        "brier": 0.043992025627542806,
+        "review_rate": 0.06354166666666666,
+        "recall": 0.5466666666666666,
+        "threshold": 0.44159276224856264
+      }
+    },
+    {
+      "seed": 43,
+      "feature_matched_mlp": {
+        "average_precision": 0.5485824468626841,
+        "prevalence": 0.08645833333333333,
+        "brier": 0.05336909028498769,
+        "review_rate": 0.084375,
+        "recall": 0.5542168674698795,
+        "threshold": 0.3031601311889415
+      },
+      "typed_mean_gnn": {
+        "average_precision": 0.5463122900476132,
+        "prevalence": 0.08645833333333333,
+        "brier": 0.05331724675028703,
+        "review_rate": 0.08541666666666667,
+        "recall": 0.5542168674698795,
+        "threshold": 0.3232057397985447
+      }
+    },
+    {
+      "seed": 59,
+      "feature_matched_mlp": {
+        "average_precision": 0.6200285322205188,
+        "prevalence": 0.07708333333333334,
+        "brier": 0.04503933768867041,
+        "review_rate": 0.09583333333333334,
+        "recall": 0.581081081081081,
+        "threshold": 0.16578276614375873
+      },
+      "typed_mean_gnn": {
+        "average_precision": 0.6212617327767884,
+        "prevalence": 0.07708333333333334,
+        "brier": 0.045006470335835186,
+        "review_rate": 0.09479166666666666,
+        "recall": 0.581081081081081,
+        "threshold": 0.16714427853361205
+      }
+    }
+  ]
+}

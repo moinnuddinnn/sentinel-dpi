@@ -1,0 +1,42 @@
+PRAGMA foreign_keys=ON;
+CREATE TABLE IF NOT EXISTS principals (
+  id TEXT PRIMARY KEY, role TEXT NOT NULL, pub TEXT NOT NULL, active INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS credentials (
+  subject TEXT PRIMARY KEY, payload TEXT NOT NULL, signature TEXT NOT NULL, active INTEGER NOT NULL,
+  epoch INTEGER NOT NULL DEFAULT 0, status_payload TEXT, status_signature TEXT
+);
+CREATE TABLE IF NOT EXISTS mandates (
+  id TEXT PRIMARY KEY, holder TEXT NOT NULL, epoch INTEGER NOT NULL, active INTEGER NOT NULL,
+  signed_terms TEXT NOT NULL, signature TEXT NOT NULL, spent INTEGER NOT NULL DEFAULT 0,
+  used INTEGER NOT NULL DEFAULT 0, last_use INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS sessions (
+  id TEXT PRIMARY KEY, institution TEXT NOT NULL, holder TEXT NOT NULL, device TEXT NOT NULL,
+  failures INTEGER NOT NULL, device_age INTEGER NOT NULL, strength INTEGER NOT NULL,
+  expires INTEGER NOT NULL, observed INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS edges (institution TEXT NOT NULL,device TEXT NOT NULL,at INTEGER NOT NULL,pressure REAL NOT NULL);
+CREATE INDEX IF NOT EXISTS edges_device ON edges(institution,device,at);
+CREATE INDEX IF NOT EXISTS edges_inst ON edges(institution,at);
+CREATE TABLE IF NOT EXISTS nonces (actor TEXT NOT NULL, nonce TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(actor,nonce));
+CREATE TABLE IF NOT EXISTS capabilities (
+  digest TEXT PRIMARY KEY, request TEXT NOT NULL, epoch INTEGER NOT NULL, credential_epoch INTEGER NOT NULL, expires INTEGER NOT NULL,
+  receipt TEXT NOT NULL UNIQUE, used INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS payments (
+  receipt TEXT PRIMARY KEY, amount INTEGER NOT NULL, currency TEXT NOT NULL, created INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS receipts (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, owner TEXT NOT NULL, institution TEXT NOT NULL,
+  body TEXT NOT NULL, signature TEXT NOT NULL, salt TEXT NOT NULL, batch INTEGER, position INTEGER
+);
+CREATE INDEX IF NOT EXISTS receipts_batch ON receipts(batch,seq);
+CREATE TABLE IF NOT EXISTS batches (epoch INTEGER PRIMARY KEY, root TEXT NOT NULL, previous TEXT NOT NULL,
+  size INTEGER NOT NULL, checkpoint TEXT NOT NULL, signature TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS appeals (receipt TEXT PRIMARY KEY REFERENCES receipts(id), created INTEGER NOT NULL);
+
+CREATE TABLE IF NOT EXISTS review_cases (
+  receipt TEXT PRIMARY KEY REFERENCES receipts(id), institution TEXT NOT NULL,
+  access TEXT NOT NULL, resolved_by TEXT REFERENCES receipts(id)
+);

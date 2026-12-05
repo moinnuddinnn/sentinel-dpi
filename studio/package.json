@@ -1,0 +1,1 @@
+{"name":"sentinel-studio","private":true,"version":"0.1.0","scripts":{"build":"tsc && esbuild src/app.ts --bundle --minify --outfile=public/app.js"},"devDependencies":{"esbuild":"0.25.5","typescript":"5.8.3"}}

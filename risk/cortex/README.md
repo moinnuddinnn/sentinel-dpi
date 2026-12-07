@@ -121,3 +121,59 @@ The current dataset is intended for experimental model
 development. Temporal splits, entity-disjoint evaluation,
 external benchmarks and scalability improvements remain
 future work.
+
+## SENTINEL EMPIRIA
+
+EMPIRIA provides the dataset engineering and evaluation
+foundation for CORTEX neural learning.
+
+Implemented components:
+
+- Validated JSONL dataset loading.
+- Chronological event-label alignment.
+- Campaign-aware temporal partitioning.
+- Independent synthetic population evaluation.
+- Bounded causal graph history.
+- On-demand PyTorch graph datasets.
+- Heterogeneous graph batching.
+- Target-request-specific neural outputs.
+- Class-weighted binary cross-entropy.
+
+### Evaluation protocols
+
+Temporal evaluation measures generalization to future
+interactions in the same synthetic population.
+
+Independent-population evaluation measures generalization
+across separately generated synthetic populations.
+
+Attack campaign target labels never cross temporal
+partition boundaries. Historical observations may enter
+later snapshots without exposing their ground-truth labels.
+
+### Resource configuration
+
+The initial CPU configuration uses:
+
+- Maximum history: 64 events per graph.
+- Batch size: 4.
+- DataLoader workers: 0.
+- PyTorch computational threads: 2.
+
+### Demonstration
+
+    .venv-cortex/bin/python -m risk.cortex.examples.dataset_demo
+
+### Research limitations
+
+The simulator remains synthetic.
+
+Independent populations do not constitute real-world
+cross-national validation.
+
+The bounded graph builder reconstructs snapshots on demand.
+Incremental temporal state remains future work.
+
+Class weighting does not guarantee calibrated probabilities.
+Validation-based calibration and comparative experiments
+will be introduced during neural training.

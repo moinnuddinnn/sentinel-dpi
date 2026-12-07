@@ -23,6 +23,7 @@ pub const POLICY: &str = include_str!("../../policy/benefit.cedar");
 #[derive(Clone)]
 pub struct App {
     pub db: SqlitePool,
+    pub shadow: Option<crate::shadow::Shadow>,
     pub keys: Arc<HashMap<String, (String, VerifyingKey)>>,
     pub signer: Arc<SigningKey>,
     pub policy: Arc<PolicySet>,

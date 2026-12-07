@@ -3,6 +3,11 @@ mod commands;
 mod evidence;
 mod policy;
 mod types;
+mod shadow;
+
+mod cortex_pb {
+    tonic::include_proto!("sentinel.cortex.v1");
+}
 mod pb {
     tonic::include_proto!("sentinel.v1");
 }
@@ -68,6 +73,7 @@ async fn main() -> Result<()> {
     .connect_lazy();
     let app = App {
         db,
+        shadow: shadow::Shadow::start(),
         keys: Arc::new(keys),
         signer: Arc::new(signer),
         policy: Arc::new(POLICY.parse()?),

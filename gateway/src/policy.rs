@@ -8,6 +8,7 @@ pub struct Snapshot {
     pub epoch: i64,
     pub credential_epoch: i64,
     pub features: Option<Features>,
+    pub device: Option<String>,
 }
 
 pub async fn evaluate(
@@ -22,6 +23,7 @@ pub async fn evaluate(
         epoch: 0,
         credential_epoch: 0,
         features: None,
+        device: None,
     };
     let m = sqlx::query("SELECT * FROM mandates WHERE id=? AND holder=?")
         .bind(&q.mandate)
@@ -136,9 +138,10 @@ pub async fn evaluate(
     }
     let device: String = session.get("device");
     let d:f64=sqlx::query_scalar("SELECT COALESCE(AVG(pressure),0.0) FROM (SELECT pressure FROM edges WHERE institution=? AND device=? AND at>=? AND at<? ORDER BY at DESC,rowid DESC LIMIT 12)")
-    .bind(actor).bind(device).bind(t-1800).bind(t).fetch_one(&mut **tx).await?;
+    .bind(actor).bind(&device).bind(t-1800).bind(t).fetch_one(&mut **tx).await?;
     let i:f64=sqlx::query_scalar("SELECT COALESCE(AVG(pressure),0.0) FROM (SELECT pressure FROM edges WHERE institution=? AND at>=? AND at<? ORDER BY at DESC,rowid DESC LIMIT 12)")
     .bind(actor).bind(t-1800).bind(t).fetch_one(&mut **tx).await?;
+    s.device = Some(device);
     s.features = Some(Features {
         recent_failures: session.get::<i64, _>("failures") as f64,
         device_age_hours: session.get::<i64, _>("device_age") as f64,

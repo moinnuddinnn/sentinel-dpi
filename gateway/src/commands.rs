@@ -41,6 +41,8 @@ pub async fn run(State(app): State<App>, Json(env): Json<Envelope>) -> Result<Js
     }
     let request = hash(env.payload.as_bytes());
     let data = &cmd.data;
+    let mut shadow_event = None;
+
     let result = match (role.as_str(), cmd.kind.as_str()) {
         ("institution", "authorize" | "reassess") => {
             let case = if cmd.kind == "reassess" {
@@ -58,6 +60,12 @@ pub async fn run(State(app): State<App>, Json(env): Json<Envelope>) -> Result<Js
                 decode(data)?
             };
             let snap = policy::evaluate(&app, &mut tx, &cmd.actor, &q, t).await?;
+            if let Some(shadow) = &app.shadow {
+                shadow_event = shadow.observation(
+                    &q, &snap, &cmd.actor, &request, t
+                );
+            }
+
             let mut score = None;
             let mut signals = Vec::new();
             if let Some(f) = &snap.features {
@@ -301,5 +309,13 @@ pub async fn run(State(app): State<App>, Json(env): Json<Envelope>) -> Result<Js
         _ => return Err(forbidden()),
     };
     tx.commit().await?;
+
+    // Never perform neural inference inside the transaction.
+    if let (Some(shadow), Some(event)) =
+        (&app.shadow, shadow_event)
+    {
+        shadow.enqueue(event);
+    }
+
     Ok(Json(result))
 }

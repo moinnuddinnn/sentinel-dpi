@@ -299,3 +299,61 @@ cybersecurity effectiveness.
 
 The original NumPy classifier remains the active
 security gateway inference model.
+
+## Multi-Task Temporal Intelligence
+
+CORTEX supports joint learning through:
+
+- Binary malicious-event classification.
+- Multiclass threat classification.
+- Self-supervised citizen-device link prediction.
+- Relational surprise estimation.
+- Predictive entropy estimation.
+- Calibrated advisory risk predictions.
+
+The auxiliary link decoder predicts relationships using
+entity memory from before the current observation.
+
+Unknown citizens or devices are excluded from the
+link objective until sufficient history exists.
+
+The joint training objective combines binary risk,
+threat classification and relational cross-entropy.
+
+### Controlled ablation
+
+Three configurations are evaluated:
+
+- Binary-only supervision.
+- Binary risk plus threat classification.
+- Full multi-task supervision.
+
+All configurations share the same architecture and
+initial parameter seed.
+
+### Benchmark
+
+    .venv-cortex/bin/python \
+        -m risk.cortex.training.multitask_benchmark \
+        --protocol independent \
+        --seed 107 \
+        --epochs 10
+
+### Limitations
+
+Predictive entropy measures ambiguity rather than
+guaranteed epistemic uncertainty.
+
+The auxiliary threat probabilities are not independently
+calibrated.
+
+Relational surprise measures unexpected relationships,
+not proven malicious activity.
+
+The link decoder enumerates previously observed devices.
+Scalable candidate sampling remains future work.
+
+Risk and uncertainty flags are separate experimental
+advisory signals, not authorization decisions.
+
+The original runtime neural engine remains unchanged.

@@ -177,3 +177,65 @@ Incremental temporal state remains future work.
 Class weighting does not guarantee calibrated probabilities.
 Validation-based calibration and comparative experiments
 will be introduced during neural training.
+
+## CORTEX Neural Learning
+
+CORTEX implements five comparative learning architectures:
+
+- Logistic regression over pooled neighborhood features.
+- Multilayer Perceptron.
+- GraphSAGE.
+- Relational Graph Convolutional Network.
+- Heterogeneous Graph Transformer.
+
+All architectures use the same causal graph datasets
+and evaluation partitions.
+
+### Training
+
+The training engine supports:
+
+- AdamW optimization.
+- Class-weighted binary cross-entropy.
+- Gradient clipping.
+- Validation-based early stopping.
+- Best-weight restoration.
+- Trusted local model checkpointing.
+
+### Evaluation
+
+Average precision is the primary model-selection metric.
+
+Additional metrics include ROC-AUC, precision, recall,
+F1, Brier score, false-positive rate and review rate.
+
+Calibration and review thresholds are fitted using
+validation data only.
+
+The experiment's review threshold uses strict greater-than
+comparison and is separate from the deployed gateway policy.
+
+### Benchmark
+
+    .venv-cortex/bin/python -m risk.cortex.training.benchmark \
+        --model all \
+        --protocol temporal \
+        --epochs 20
+
+### Research limitations
+
+Current experiments use small synthetic datasets.
+Results do not establish real-world detection accuracy.
+
+The simulator's campaign scheduling and threat definitions
+may introduce artificial correlations.
+
+The model architectures differ in parameter count and
+inductive bias. Comparisons are initial controlled
+experiments rather than a complete hyperparameter study.
+
+Further evaluation requires additional simulation seeds,
+stronger threat scenarios and external benchmarks.
+
+The original NumPy classifier remains the deployed
+runtime model. CORTEX checkpoints are research artifacts.

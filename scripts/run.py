@@ -1,6 +1,6 @@
 """Run the local federation under one supervisor. Ctrl-C preserves evidence and stops its children."""
 
-import argparse, fcntl, json, os, shutil, signal, socket, subprocess, sys, time, urllib.request
+import argparse, fcntl, json, os, secrets, shutil, signal, socket, subprocess, sys, time, urllib.request
 from pathlib import Path
 from init import main as provision
 from tls import create
@@ -49,7 +49,28 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--witness-only", action="store_true")
     p.add_argument("--state", type=Path, default=ROOT / ".state")
+    p.add_argument("--cortex-checkpoint", type=Path)
+    p.add_argument("--cortex-digest")
     opts = p.parse_args()
+
+    if bool(opts.cortex_checkpoint) != bool(opts.cortex_digest):
+        p.error("Configure both CORTEX checkpoint and digest")
+
+    if opts.cortex_digest:
+        if (
+            len(opts.cortex_digest) != 64
+            or any(
+                c not in "0123456789abcdef"
+                for c in opts.cortex_digest
+            )
+        ):
+            p.error("Invalid CORTEX SHA-256 digest")
+
+        if not opts.cortex_checkpoint.is_file():
+            p.error("CORTEX checkpoint does not exist")
+
+        if not (ROOT / ".venv-cortex/bin/python").is_file():
+            p.error("CORTEX environment unavailable")
     os.umask(0o077)
     state = opts.state.resolve()
     if not state.exists():
@@ -76,6 +97,18 @@ def main():
     )
     env.pop("ANCHOR_ADDRESS", None)
     env.pop("EVM_RPC", None)
+
+    # Shadow mode must be explicitly enabled.
+    env.pop("CORTEX_SHADOW_TOKEN", None)
+    env.pop("CORTEX_SHADOW_DIGEST", None)
+
+    cortex_env = {}
+
+    if opts.cortex_checkpoint:
+        cortex_env = {
+            "CORTEX_SHADOW_TOKEN": secrets.token_hex(32),
+            "CORTEX_SHADOW_DIGEST": opts.cortex_digest,
+        }
     ports = [4222, 50051, 50052, 8081, 8080, 8082] + (
         [] if opts.witness_only else [8545]
     )
@@ -170,7 +203,24 @@ def main():
         )
         start("nats", [find("nats-server"), "-c", str(nats_conf)])
         start("risk", [sys.executable, "risk/service.py"])
-        start("gateway", [find("sentinel-gateway")])
+        if opts.cortex_checkpoint:
+            start(
+                "cortex",
+                [
+                    str(ROOT / ".venv-cortex/bin/python"),
+                    "-m",
+                    "risk.cortex.runtime.service",
+                    "--checkpoint",
+                    str(opts.cortex_checkpoint.resolve()),
+                ],
+                cortex_env,
+            )
+
+        start(
+            "gateway",
+            [find("sentinel-gateway")],
+            cortex_env,
+        )
         for name, port in [("treasury", 8080), ("clinic", 8082)]:
             start(
                 name,
@@ -181,6 +231,9 @@ def main():
 
             def available():
                 for name, proc in jobs:
+                    if name == "cortex":
+                        continue
+
                     if proc.poll() is not None:
                         raise RuntimeError(f"{name} exited. See {state}/{name}.log")
                 with socket.create_connection(("127.0.0.1", port), timeout=0.2):

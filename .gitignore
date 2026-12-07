@@ -36,3 +36,10 @@ states/
 
 # Operating system files
 .DS_Store
+
+# SENTINEL CORTEX
+/.venv-cortex/
+.pytest_cache/
+*.pt
+*.pth
+*.ckpt

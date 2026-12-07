@@ -239,3 +239,63 @@ stronger threat scenarios and external benchmarks.
 
 The original NumPy classifier remains the deployed
 runtime model. CORTEX checkpoints are research artifacts.
+
+## SENTINEL CHRONOS
+
+CHRONOS extends heterogeneous graph learning with
+persistent recurrent entity memory.
+
+### Architecture
+
+- Heterogeneous Graph Transformer encoder.
+- Explicit typed entity references.
+- Elapsed-time feature encoding.
+- GRU-based entity memory.
+- Request and entity memory fusion.
+- Neural risk classification.
+
+### Training
+
+CHRONOS processes events chronologically.
+
+Entity memory persists across training chunks, while
+gradient history is truncated using TBPTT.
+
+Memory is reset at the beginning of each epoch and
+each independent evaluation stream.
+
+Validation and test evaluation replay earlier
+observable events using fixed trained parameters.
+Historical ground-truth labels do not update memory.
+
+### Controlled ablation
+
+CHRONOS-RESET resets previous entity memory for every event.
+
+CHRONOS-MEMORY retains entity memory across events.
+
+Both variants use the same architecture and initial
+parameter seed.
+
+### Benchmark
+
+    .venv-cortex/bin/python \
+        -m risk.cortex.training.temporal_benchmark \
+        --protocol temporal \
+        --epochs 10
+
+### Limitations
+
+CHRONOS is an experimental recurrent graph architecture,
+not a complete implementation of the Temporal Graph
+Networks research framework.
+
+The bounded graph snapshots are reconstructed offline.
+Entity memory currently grows with observed entities.
+Production memory retention and eviction are not implemented.
+
+The synthetic benchmark cannot establish real-world
+cybersecurity effectiveness.
+
+The original NumPy classifier remains the active
+security gateway inference model.

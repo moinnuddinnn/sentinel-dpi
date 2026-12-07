@@ -78,3 +78,46 @@ datasets. Its demonstration scores are illustrative.
 
 The original NumPy model remains the active runtime
 risk assessment engine.
+
+## SENTINEL ADVERSARY
+
+ADVERSARY is a reproducible synthetic cybersecurity
+simulation framework for SENTINEL CORTEX.
+
+It implements:
+
+- Persistent synthetic citizens and credentials.
+- Personal and legitimate shared devices.
+- Institutional preferences.
+- Chronological interaction streams.
+- Coordinated fraud campaigns.
+- Credential misuse campaigns.
+- Institutional collusion campaigns.
+- Configurable attack prevalence.
+- Separate ground-truth threat labels.
+- JSONL dataset export.
+
+Generate a dataset:
+
+    .venv-cortex/bin/python -m risk.cortex.data.export \
+        --seed 42 \
+        --events 240 \
+        --campaigns 12
+
+Each campaign contains three synthetic malicious events
+interleaved with legitimate interactions.
+
+Observable events and ground-truth labels are stored
+separately to reduce target leakage.
+
+The simulator generates hypothetical relational threat
+patterns. It does not reproduce real criminal operations
+or establish real-world detection accuracy.
+
+Campaign labels represent injected simulation scenarios,
+not legally established fraud or institutional misconduct.
+
+The current dataset is intended for experimental model
+development. Temporal splits, entity-disjoint evaluation,
+external benchmarks and scalability improvements remain
+future work.

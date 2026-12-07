@@ -45,7 +45,7 @@ class ChronosHGT(nn.Module):
             nn.Dropout(dropout),
         )
 
-    def step(self, frame, memory, use_memory=True):
+    def encode_step(self, frame, memory, use_memory=True):
         embeddings = self.encoder.encode(frame.graph)
 
         request = embeddings["request"][
@@ -143,8 +143,13 @@ class ChronosHGT(nn.Module):
 
         representation = self.fusion(fused)
 
-        logit = self.encoder.risk_head(
+        return representation
+
+    def step(self, frame, memory, use_memory=True):
+        representation = self.encode_step(
+            frame, memory, use_memory=use_memory
+        )
+
+        return self.encoder.risk_head(
             representation
         ).squeeze(-1)
-
-        return logit

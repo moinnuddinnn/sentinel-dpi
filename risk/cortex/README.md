@@ -357,3 +357,60 @@ Risk and uncertainty flags are separate experimental
 advisory signals, not authorization decisions.
 
 The original runtime neural engine remains unchanged.
+
+## SENTINEL PRISM
+
+PRISM provides explainability for temporal heterogeneous
+graph neural intelligence.
+
+### Explanation methods
+
+- Integrated Gradients over graph node features.
+- Paired forward and reverse relationship ablation.
+- Individual entity feature occlusion.
+- Recurrent entity memory ablation.
+- Historical observation counterfactual replay.
+- Matched-size relationship deletion evaluation.
+
+### Safety and isolation
+
+Explanation generation does not update the original
+graph or recurrent entity memory.
+
+The explanations measure changes in the uncalibrated
+binary risk logit.
+
+Entity explanations use local graph indices rather
+than exporting raw entity identifiers.
+
+Predictions and explanations remain advisory.
+
+### Demonstration
+
+    .venv-cortex/bin/python -m risk.cortex.examples.prism_demo
+
+### Visualization
+
+    .venv-cortex/bin/python \
+        -m risk.cortex.explainability.visualize \
+        experiments/prism/explanation.json
+
+### Research limitations
+
+Integrated Gradients depends on the selected baseline
+and numerical integration resolution.
+
+Structural perturbation does not recompute all derived
+node features and may create out-of-distribution graphs.
+
+Historical deletion replay evaluates selected recent
+observations, not all possible historical alternatives.
+
+Deletion fidelity is an experimental sensitivity measure,
+not proof of real-world causal relationships.
+
+Explanations do not establish fraud, institutional
+misconduct or legal responsibility.
+
+PRISM is intended for authorized research and human
+review, not automated denial of public services.

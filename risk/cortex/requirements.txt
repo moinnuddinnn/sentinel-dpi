@@ -8,3 +8,6 @@ networkx
 matplotlib
 pytest
 pydantic
+grpcio==1.72.1
+grpcio-tools==1.72.1
+protobuf>=6.30,<7

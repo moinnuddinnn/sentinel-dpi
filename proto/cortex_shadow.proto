@@ -1,0 +1,42 @@
+syntax = "proto3";
+
+package sentinel.cortex.v1;
+
+service CortexShadow {
+  rpc Observe(ShadowEvent) returns (ShadowAssessment);
+}
+
+message ShadowEvent {
+  string event_id = 1;
+  uint64 timestamp_ms = 2;
+
+  string citizen_id = 3;
+  string device_id = 4;
+  string institution_id = 5;
+  string issuer_id = 6;
+  string credential_id = 7;
+  string session_id = 8;
+  string consent_id = 9;
+  string resource_id = 10;
+
+  uint64 amount_minor = 11;
+  uint32 failed_attempts = 12;
+  bool strong_session_proxy = 13;
+}
+
+message ShadowAssessment {
+  string event_id = 1;
+  string model_sha256 = 2;
+
+  double risk_probability = 3;
+  double predictive_uncertainty = 4;
+
+  bool risk_review_flag = 5;
+  bool uncertainty_flag = 6;
+  bool advisory_only = 7;
+
+  uint64 observations = 8;
+  uint64 memory_epoch = 9;
+
+  string predicted_threat = 10;
+}

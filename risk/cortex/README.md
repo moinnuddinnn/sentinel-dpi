@@ -414,3 +414,68 @@ misconduct or legal responsibility.
 
 PRISM is intended for authorized research and human
 review, not automated denial of public services.
+
+## NEXUS Durable Delivery
+
+NEXUS extends the original best-effort shadow integration
+with persistent observation delivery.
+
+### Rust transactional outbox
+
+Eligible synthetic observations are inserted into a
+SQLite outbox before the authorization transaction commits.
+
+A background worker delivers committed observations
+in ascending sequence order.
+
+Unacknowledged observations remain pending and are retried.
+
+Verified acknowledgments are persisted in the outbox.
+
+### Python observation journal
+
+CORTEX stores serialized requests and assessments in
+a model-isolated SQLite journal.
+
+Repeated identical observations return the previously
+committed assessment.
+
+Conflicting observations are rejected.
+
+Recurrent memory is reconstructed from the latest
+bounded memory epoch after service restart.
+
+### Model isolation
+
+Observation streams are bound to checkpoint SHA-256
+digests. Observations are not automatically reassigned
+to another model version.
+
+Pseudonyms remain stable within the same provisioned
+synthetic federation across ordinary service restarts.
+
+### Limitations
+
+The gateway outbox is limited to 4096 retained rows.
+
+When the limit is reached, new shadow observations may
+be skipped without deliberately changing authorization.
+
+Administrative retention, dead-letter handling and
+model migration are not yet implemented.
+
+A permanently invalid pending observation can block
+later observations in its model stream.
+
+The neural journal requires restart after a persistence
+failure that may have advanced in-memory state.
+
+The outbox shares the authorization database and
+therefore does not isolate all underlying storage failures.
+
+Journal storage is local and unencrypted.
+
+Checkpoint digest pinning is not signed model approval.
+
+This is an experimental synthetic federation, not a
+production citizen surveillance or authorization system.

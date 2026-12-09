@@ -336,7 +336,20 @@ def test_contract(state):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--witness-only", action="store_true")
+    parser.add_argument("--cortex-checkpoint")
+    parser.add_argument("--cortex-digest")
+    parser.add_argument(
+        "--cortex-expect-unavailable",
+        action="store_true",
+    )
+
     args = parser.parse_args()
+
+    if bool(args.cortex_checkpoint) != bool(args.cortex_digest):
+        parser.error("Configure both CORTEX arguments")
+
+    if args.cortex_expect_unavailable and not args.cortex_checkpoint:
+        parser.error("Shadow failure test requires CORTEX configuration")
     with tempfile.TemporaryDirectory(prefix="sentinel-test-") as td:
         state = Path(td) / "state"
         with (Path(td) / "run.log").open("w") as log:
@@ -346,6 +359,14 @@ if __name__ == "__main__":
                 "--state",
                 str(state),
             ] + (["--witness-only"] if args.witness_only else [])
+            if args.cortex_checkpoint:
+                cmd += [
+                    "--cortex-checkpoint",
+                    args.cortex_checkpoint,
+                    "--cortex-digest",
+                    args.cortex_digest,
+                ]
+
             proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
             try:
 
@@ -362,7 +383,38 @@ if __name__ == "__main__":
                         return res.status == 200
 
                 wait(ready)
+                if args.cortex_checkpoint:
+                    cortex_log = state / "cortex.log"
+
+                    expected_startup = (
+                        "Checkpoint digest mismatch"
+                        if args.cortex_expect_unavailable
+                        else "shadow service ready"
+                    )
+
+                    wait(
+                        lambda: expected_startup in cortex_log.read_text()
+                    )
+
                 scenarios(state, not args.witness_only)
+
+                if args.cortex_checkpoint:
+                    expected = (
+                        "cortex shadow unavailable"
+                        if args.cortex_expect_unavailable
+                        else "cortex shadow accepted"
+                    )
+
+                    gateway_log = state / "gateway.log"
+
+                    wait(
+                        lambda: expected in gateway_log.read_text()
+                    )
+
+                    check(
+                        True,
+                        "CORTEX shadow runtime isolation verified",
+                    )
             finally:
                 if proc.poll() is None:
                     proc.send_signal(signal.SIGINT)

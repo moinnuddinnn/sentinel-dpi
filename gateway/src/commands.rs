@@ -308,14 +308,23 @@ pub async fn run(State(app): State<App>, Json(env): Json<Envelope>) -> Result<Js
         }
         _ => return Err(forbidden()),
     };
-    tx.commit().await?;
-
-    // Never perform neural inference inside the transaction.
+    // Store the observation before committing authorization.
+    // No remote neural inference runs inside this transaction.
     if let (Some(shadow), Some(event)) =
         (&app.shadow, shadow_event)
     {
-        shadow.enqueue(event);
+        match shadow.record(&mut tx, event).await {
+            Ok(true) => {}
+            Ok(false) => {
+                tracing::warn!("cortex outbox full or duplicate");
+            }
+            Err(_) => {
+                tracing::warn!("cortex outbox write failed");
+            }
+        }
     }
+
+    tx.commit().await?;
 
     Ok(Json(result))
 }

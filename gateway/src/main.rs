@@ -71,9 +71,11 @@ async fn main() -> Result<()> {
         env::var("RISK_URL").unwrap_or_else(|_| "http://127.0.0.1:50051".into()),
     )?
     .connect_lazy();
+    let shadow = shadow::Shadow::start(db.clone()).await;
+
     let app = App {
         db,
-        shadow: shadow::Shadow::start(),
+        shadow,
         keys: Arc::new(keys),
         signer: Arc::new(signer),
         policy: Arc::new(POLICY.parse()?),

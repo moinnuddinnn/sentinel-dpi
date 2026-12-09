@@ -213,6 +213,8 @@ def main():
                     "risk.cortex.runtime.service",
                     "--checkpoint",
                     str(opts.cortex_checkpoint.resolve()),
+                    "--journal",
+                    str(state / "cortex-journal.sqlite3"),
                 ],
                 cortex_env,
             )

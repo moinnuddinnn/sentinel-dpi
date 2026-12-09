@@ -2,18 +2,19 @@ use crate::{
     cortex_pb::cortex_shadow_client::CortexShadowClient,
     cortex_pb::{ShadowAssessment, ShadowEvent},
     policy::Snapshot,
-    types::{Access, hash},
+    types::{Access, Tx, hash},
 };
 
 use std::{env, time::Duration};
 
-use tokio::sync::mpsc;
+use prost::Message;
+use sqlx::SqlitePool;
 use tonic::{Request, transport::Endpoint};
 
 #[derive(Clone)]
 pub struct Shadow {
-    sender: mpsc::Sender<ShadowEvent>,
-    token: String,
+    alias_key: String,
+    digest: String,
 }
 
 fn valid_digest(value: &str) -> bool {
@@ -39,10 +40,11 @@ fn valid_response(response: &ShadowAssessment, event_id: &str, digest: &str) -> 
 }
 
 impl Shadow {
-    pub fn start() -> Option<Self> {
-        let (Ok(token), Ok(digest)) = (
+    pub async fn start(db: SqlitePool) -> Option<Self> {
+        let (Ok(token), Ok(digest), Ok(internal_token)) = (
             env::var("CORTEX_SHADOW_TOKEN"),
             env::var("CORTEX_SHADOW_DIGEST"),
+            env::var("INTERNAL_TOKEN"),
         ) else {
             return None;
         };
@@ -52,6 +54,19 @@ impl Shadow {
             return None;
         }
 
+        if sqlx::query(include_str!("../shadow.sql"))
+            .execute(&db)
+            .await
+            .is_err()
+        {
+            tracing::warn!("cortex outbox initialization failed");
+            return None;
+        }
+
+        // Stable within the same provisioned synthetic federation.
+        // Separate from the rotating shadow transport credential.
+        let alias_key = hash(format!("sentinel-shadow-alias-v1:{internal_token}"));
+
         let metadata: tonic::metadata::MetadataValue<tonic::metadata::Ascii> =
             token.parse().ok()?;
 
@@ -59,10 +74,41 @@ impl Shadow {
 
         let mut client = CortexShadowClient::new(channel);
 
-        let (sender, mut receiver) = mpsc::channel::<ShadowEvent>(64);
+        let worker_digest = digest.clone();
 
         tokio::spawn(async move {
-            while let Some(event) = receiver.recv().await {
+            loop {
+                let pending = sqlx::query_as::<_, (i64, Vec<u8>)>(
+                    "SELECT seq,payload FROM cortex_outbox
+                     WHERE model_digest=? AND response IS NULL
+                     ORDER BY seq LIMIT 1",
+                )
+                .bind(&worker_digest)
+                .fetch_optional(&db)
+                .await;
+
+                let (sequence, payload) = match pending {
+                    Ok(Some(row)) => row,
+                    Ok(None) => {
+                        tokio::time::sleep(Duration::from_millis(250)).await;
+                        continue;
+                    }
+                    Err(_) => {
+                        tracing::warn!("cortex outbox read failed");
+                        tokio::time::sleep(Duration::from_secs(1)).await;
+                        continue;
+                    }
+                };
+
+                let Ok(mut event) = ShadowEvent::decode(payload.as_slice()) else {
+                    tracing::warn!("invalid cortex outbox payload");
+                    tokio::time::sleep(Duration::from_secs(1)).await;
+                    continue;
+                };
+
+                event.sequence = sequence as u64;
+                event.model_sha256 = worker_digest.clone();
+
                 let event_id = event.event_id.clone();
 
                 let mut request = Request::new(event);
@@ -78,14 +124,35 @@ impl Shadow {
                     Ok(Ok(reply)) => {
                         let response = reply.into_inner();
 
-                        if valid_response(&response, &event_id, &digest) {
-                            tracing::info!(
-                                risk = response.risk_probability,
-                                uncertainty = response.predictive_uncertainty,
-                                observations = response.observations,
-                                memory_epoch = response.memory_epoch,
-                                "cortex shadow accepted"
-                            );
+                        if valid_response(&response, &event_id, &worker_digest)
+                            && response.sequence == sequence as u64
+                        {
+                            let stored = sqlx::query(
+                                "UPDATE cortex_outbox
+                                 SET response=?
+                                 WHERE seq=? AND model_digest=?
+                                 AND response IS NULL",
+                            )
+                            .bind(response.encode_to_vec())
+                            .bind(sequence)
+                            .bind(&worker_digest)
+                            .execute(&db)
+                            .await;
+
+                            if stored.is_ok() {
+                                tracing::info!(
+                                    sequence,
+                                    risk = response.risk_probability,
+                                    uncertainty = response.predictive_uncertainty,
+                                    observations = response.observations,
+                                    memory_epoch = response.memory_epoch,
+                                    "cortex shadow accepted"
+                                );
+
+                                continue;
+                            }
+
+                            tracing::warn!("cortex acknowledgment storage failed");
                         } else {
                             tracing::warn!("cortex shadow rejected");
                         }
@@ -93,7 +160,7 @@ impl Shadow {
 
                     Ok(Err(status)) => {
                         tracing::warn!(
-                            code = ?status.code(),
+                            code=?status.code(),
                             "cortex shadow unavailable"
                         );
                     }
@@ -102,10 +169,47 @@ impl Shadow {
                         tracing::warn!("cortex shadow unavailable");
                     }
                 }
+
+                tokio::time::sleep(Duration::from_secs(1)).await;
             }
         });
 
-        Some(Self { sender, token })
+        Some(Self { alias_key, digest })
+    }
+
+    pub async fn record(&self, tx: &mut Tx<'_>, mut event: ShadowEvent) -> anyhow::Result<bool> {
+        let previous: i64 = sqlx::query_scalar(
+            "SELECT COALESCE(MAX(observed_ms),0)
+             FROM cortex_outbox WHERE model_digest=?",
+        )
+        .bind(&self.digest)
+        .fetch_one(&mut **tx)
+        .await?;
+
+        let timestamp = i64::try_from(event.timestamp_ms)?;
+
+        // Preserve nondecreasing model time if the host
+        // wall clock moves backwards.
+        let timestamp = timestamp.max(previous);
+
+        event.timestamp_ms = timestamp as u64;
+        event.model_sha256 = self.digest.clone();
+
+        let inserted = sqlx::query(
+            "INSERT INTO cortex_outbox
+             (model_digest,event_id,observed_ms,payload)
+             SELECT ?,?,?,?
+             WHERE (SELECT COUNT(*) FROM cortex_outbox) < 4096
+             ON CONFLICT(model_digest,event_id) DO NOTHING",
+        )
+        .bind(&self.digest)
+        .bind(&event.event_id)
+        .bind(timestamp)
+        .bind(event.encode_to_vec())
+        .execute(&mut **tx)
+        .await?;
+
+        Ok(inserted.rows_affected() == 1)
     }
 
     pub fn observation(
@@ -134,7 +238,7 @@ impl Shadow {
 
         let amount = u64::try_from(q.amount).ok()?;
 
-        let alias = |kind: &str, value: &str| pseudonym(&self.token, kind, value);
+        let alias = |kind: &str, value: &str| pseudonym(&self.alias_key, kind, value);
 
         Some(ShadowEvent {
             event_id: event_id.to_owned(),
@@ -156,12 +260,6 @@ impl Shadow {
             sequence: 0,
             model_sha256: String::new(),
         })
-    }
-
-    pub fn enqueue(&self, event: ShadowEvent) {
-        if self.sender.try_send(event).is_err() {
-            tracing::warn!("cortex shadow observation dropped");
-        }
     }
 }
 
@@ -209,5 +307,112 @@ mod tests {
         response.advisory_only = false;
 
         assert!(!valid_response(&response, "event", "digest"));
+    }
+}
+
+#[cfg(test)]
+mod outbox_tests {
+    use super::*;
+
+    async fn database() -> SqlitePool {
+        let db = sqlx::sqlite::SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect("sqlite::memory:")
+            .await
+            .unwrap();
+
+        sqlx::query(include_str!("../shadow.sql"))
+            .execute(&db)
+            .await
+            .unwrap();
+
+        db
+    }
+
+    fn shadow() -> Shadow {
+        Shadow {
+            alias_key: "test".into(),
+            digest: "a".repeat(64),
+        }
+    }
+
+    fn observation(id: &str, timestamp: u64) -> ShadowEvent {
+        ShadowEvent {
+            event_id: id.into(),
+            timestamp_ms: timestamp,
+            ..Default::default()
+        }
+    }
+
+    #[tokio::test]
+    async fn rollback_discards_observation() {
+        let db = database().await;
+        let shadow = shadow();
+
+        let mut tx = db.begin().await.unwrap();
+
+        assert!(
+            shadow
+                .record(&mut tx, observation("event-1", 1000))
+                .await
+                .unwrap()
+        );
+
+        tx.rollback().await.unwrap();
+
+        let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM cortex_outbox")
+            .fetch_one(&db)
+            .await
+            .unwrap();
+
+        assert_eq!(count, 0);
+    }
+
+    #[tokio::test]
+    async fn committed_observations_are_ordered() {
+        let db = database().await;
+        let shadow = shadow();
+
+        let mut tx = db.begin().await.unwrap();
+
+        assert!(
+            shadow
+                .record(&mut tx, observation("event-1", 2000))
+                .await
+                .unwrap()
+        );
+
+        assert!(
+            shadow
+                .record(&mut tx, observation("event-2", 1000))
+                .await
+                .unwrap()
+        );
+
+        assert!(
+            !shadow
+                .record(&mut tx, observation("event-2", 1000))
+                .await
+                .unwrap()
+        );
+
+        tx.commit().await.unwrap();
+
+        let rows = sqlx::query_as::<_, (i64, String, i64)>(
+            "SELECT seq,event_id,observed_ms
+             FROM cortex_outbox ORDER BY seq",
+        )
+        .fetch_all(&db)
+        .await
+        .unwrap();
+
+        assert_eq!(rows.len(), 2);
+        assert!(rows[0].0 < rows[1].0);
+
+        assert_eq!(rows[0].1, "event-1");
+        assert_eq!(rows[1].1, "event-2");
+
+        assert_eq!(rows[0].2, 2000);
+        assert_eq!(rows[1].2, 2000);
     }
 }

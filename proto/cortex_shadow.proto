@@ -22,6 +22,8 @@ message ShadowEvent {
   uint64 amount_minor = 11;
   uint32 failed_attempts = 12;
   bool strong_session_proxy = 13;
+  uint64 sequence = 14;
+  string model_sha256 = 15;
 }
 
 message ShadowAssessment {
@@ -39,4 +41,5 @@ message ShadowAssessment {
   uint64 memory_epoch = 9;
 
   string predicted_threat = 10;
+  uint64 sequence = 11;
 }

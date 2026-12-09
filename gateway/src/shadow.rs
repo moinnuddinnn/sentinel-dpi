@@ -153,6 +153,8 @@ impl Shadow {
             // Cedar passed the fixture's strong-session check.
             // This is not independent live MFA verification.
             strong_session_proxy: true,
+            sequence: 0,
+            model_sha256: String::new(),
         })
     }
 

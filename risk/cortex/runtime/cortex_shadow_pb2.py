@@ -24,7 +24,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x13\x63ortex_shadow.proto\x12\x12sentinel.cortex.v1\"\xa8\x02\n\x0bShadowEvent\x12\x10\n\x08\x65vent_id\x18\x01 \x01(\t\x12\x14\n\x0ctimestamp_ms\x18\x02 \x01(\x04\x12\x12\n\ncitizen_id\x18\x03 \x01(\t\x12\x11\n\tdevice_id\x18\x04 \x01(\t\x12\x16\n\x0einstitution_id\x18\x05 \x01(\t\x12\x11\n\tissuer_id\x18\x06 \x01(\t\x12\x15\n\rcredential_id\x18\x07 \x01(\t\x12\x12\n\nsession_id\x18\x08 \x01(\t\x12\x12\n\nconsent_id\x18\t \x01(\t\x12\x13\n\x0bresource_id\x18\n \x01(\t\x12\x14\n\x0c\x61mount_minor\x18\x0b \x01(\x04\x12\x17\n\x0f\x66\x61iled_attempts\x18\x0c \x01(\r\x12\x1c\n\x14strong_session_proxy\x18\r \x01(\x08\"\x85\x02\n\x10ShadowAssessment\x12\x10\n\x08\x65vent_id\x18\x01 \x01(\t\x12\x14\n\x0cmodel_sha256\x18\x02 \x01(\t\x12\x18\n\x10risk_probability\x18\x03 \x01(\x01\x12\x1e\n\x16predictive_uncertainty\x18\x04 \x01(\x01\x12\x18\n\x10risk_review_flag\x18\x05 \x01(\x08\x12\x18\n\x10uncertainty_flag\x18\x06 \x01(\x08\x12\x15\n\radvisory_only\x18\x07 \x01(\x08\x12\x14\n\x0cobservations\x18\x08 \x01(\x04\x12\x14\n\x0cmemory_epoch\x18\t \x01(\x04\x12\x18\n\x10predicted_threat\x18\n \x01(\t2`\n\x0c\x43ortexShadow\x12P\n\x07Observe\x12\x1f.sentinel.cortex.v1.ShadowEvent\x1a$.sentinel.cortex.v1.ShadowAssessmentb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x13\x63ortex_shadow.proto\x12\x12sentinel.cortex.v1\"\xd0\x02\n\x0bShadowEvent\x12\x10\n\x08\x65vent_id\x18\x01 \x01(\t\x12\x14\n\x0ctimestamp_ms\x18\x02 \x01(\x04\x12\x12\n\ncitizen_id\x18\x03 \x01(\t\x12\x11\n\tdevice_id\x18\x04 \x01(\t\x12\x16\n\x0einstitution_id\x18\x05 \x01(\t\x12\x11\n\tissuer_id\x18\x06 \x01(\t\x12\x15\n\rcredential_id\x18\x07 \x01(\t\x12\x12\n\nsession_id\x18\x08 \x01(\t\x12\x12\n\nconsent_id\x18\t \x01(\t\x12\x13\n\x0bresource_id\x18\n \x01(\t\x12\x14\n\x0c\x61mount_minor\x18\x0b \x01(\x04\x12\x17\n\x0f\x66\x61iled_attempts\x18\x0c \x01(\r\x12\x1c\n\x14strong_session_proxy\x18\r \x01(\x08\x12\x10\n\x08sequence\x18\x0e \x01(\x04\x12\x14\n\x0cmodel_sha256\x18\x0f \x01(\t\"\x97\x02\n\x10ShadowAssessment\x12\x10\n\x08\x65vent_id\x18\x01 \x01(\t\x12\x14\n\x0cmodel_sha256\x18\x02 \x01(\t\x12\x18\n\x10risk_probability\x18\x03 \x01(\x01\x12\x1e\n\x16predictive_uncertainty\x18\x04 \x01(\x01\x12\x18\n\x10risk_review_flag\x18\x05 \x01(\x08\x12\x18\n\x10uncertainty_flag\x18\x06 \x01(\x08\x12\x15\n\radvisory_only\x18\x07 \x01(\x08\x12\x14\n\x0cobservations\x18\x08 \x01(\x04\x12\x14\n\x0cmemory_epoch\x18\t \x01(\x04\x12\x18\n\x10predicted_threat\x18\n \x01(\t\x12\x10\n\x08sequence\x18\x0b \x01(\x04\x32`\n\x0c\x43ortexShadow\x12P\n\x07Observe\x12\x1f.sentinel.cortex.v1.ShadowEvent\x1a$.sentinel.cortex.v1.ShadowAssessmentb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -32,9 +32,9 @@ _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'cortex_shadow_pb2', _global
 if not _descriptor._USE_C_DESCRIPTORS:
   DESCRIPTOR._loaded_options = None
   _globals['_SHADOWEVENT']._serialized_start=44
-  _globals['_SHADOWEVENT']._serialized_end=340
-  _globals['_SHADOWASSESSMENT']._serialized_start=343
-  _globals['_SHADOWASSESSMENT']._serialized_end=604
-  _globals['_CORTEXSHADOW']._serialized_start=606
-  _globals['_CORTEXSHADOW']._serialized_end=702
+  _globals['_SHADOWEVENT']._serialized_end=380
+  _globals['_SHADOWASSESSMENT']._serialized_start=383
+  _globals['_SHADOWASSESSMENT']._serialized_end=662
+  _globals['_CORTEXSHADOW']._serialized_start=664
+  _globals['_CORTEXSHADOW']._serialized_end=760
 # @@protoc_insertion_point(module_scope)

@@ -415,6 +415,28 @@ if __name__ == "__main__":
                         True,
                         "CORTEX shadow runtime isolation verified",
                     )
+
+                    def durable_state():
+                        with sqlite3.connect(
+                            state / "state.db"
+                        ) as db:
+                            total, delivered = db.execute(
+                                """SELECT COUNT(*),
+                                   COUNT(response)
+                                   FROM cortex_outbox"""
+                            ).fetchone()
+
+                        if args.cortex_expect_unavailable:
+                            return total > 0 and delivered == 0
+
+                        return total > 0 and delivered == total
+
+                    wait(durable_state)
+
+                    check(
+                        True,
+                        "CORTEX durable outbox verified",
+                    )
             finally:
                 if proc.poll() is None:
                     proc.send_signal(signal.SIGINT)

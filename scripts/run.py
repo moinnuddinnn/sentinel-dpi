@@ -128,6 +128,7 @@ def main():
             proc = subprocess.Popen(
                 args,
                 cwd=ROOT,
+                start_new_session=(name == "cortex"),
                 env=env | (extra or {}),
                 stdout=f,
                 stderr=subprocess.STDOUT,

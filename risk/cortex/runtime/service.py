@@ -9,6 +9,8 @@ from concurrent.futures import ThreadPoolExecutor
 import grpc
 import torch
 
+from risk.cortex.runtime.journal import JournaledEngine
+
 from risk.cortex.runtime.engine import (
     load_engine,
     valid_digest,
@@ -93,6 +95,8 @@ def main():
         required=True,
     )
 
+    parser.add_argument("--journal")
+
     args = parser.parse_args()
 
     torch.set_num_threads(2)
@@ -104,6 +108,11 @@ def main():
         args.checkpoint,
         digest,
     )
+
+    if args.journal:
+        engine = JournaledEngine(
+            engine, args.journal
+        )
 
     server = build_server(engine, token)
 
